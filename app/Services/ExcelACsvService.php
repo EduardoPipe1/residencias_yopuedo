@@ -15,8 +15,9 @@ class ExcelACsvService
     private const COLUMNA_CLAVE = 'P_FolioBeneficiario';
 
     // busca la hoja del padron y la convierte a csv
-    public static function convertir(string $rutaXlsx): array
+    public static function convertir(string $rutaXlsx, ?callable $avance = null): array
     {
+        $totalEstimado = self::filasEstimadas($rutaXlsx);
         // textos del excel en memoria para que no tarde
         $textosEnMemoria = new class implements CachingStrategyFactoryInterface {
             public function createBestCachingStrategy(?int $sharedStringsUniqueCount, string $tempFolder): CachingStrategyInterface
@@ -50,6 +51,10 @@ class ExcelACsvService
                         continue;
                     }
 
+                    if ($avance && $numero % 500 === 0) {
+                        $avance($numero, $totalEstimado);
+                    }
+
                     if (!array_filter($valores, fn ($v) => $v !== null && $v !== '')) {
                         continue;
                     }
@@ -70,6 +75,28 @@ class ExcelACsvService
         }
 
         throw new RuntimeException('No se encontró en el Excel una hoja con la columna ' . self::COLUMNA_CLAVE . '.');
+    }
+
+    // cuantas filas tiene la hoja mas grande, para calcular el porcentaje
+    private static function filasEstimadas(string $rutaXlsx): int
+    {
+        $zip = new \ZipArchive();
+        if ($zip->open($rutaXlsx) !== true) return 0;
+        $mayor = null; $tamano = -1;
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $info = $zip->statIndex($i);
+            if (preg_match('#^xl/worksheets/sheet\d+\.xml$#', $info['name']) && $info['size'] > $tamano) {
+                $mayor = $info['name']; $tamano = $info['size'];
+            }
+        }
+        $filas = 0;
+        if ($mayor && ($f = $zip->getStream($mayor))) {
+            $inicio = fread($f, 4096);
+            fclose($f);
+            if (preg_match('/<dimension ref="[A-Z]+\d+:[A-Z]+(\d+)"/', $inicio, $m)) $filas = (int) $m[1];
+        }
+        $zip->close();
+        return $filas;
     }
 
     private static function comoTexto(mixed $v, bool $esPorcentaje): string

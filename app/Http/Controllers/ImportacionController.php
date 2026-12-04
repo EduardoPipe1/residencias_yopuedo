@@ -40,15 +40,52 @@ class ImportacionController extends Controller
         set_time_limit(0);
         ini_set('memory_limit', '512M');
 
-        $request->validate([
-            'archivo' => ['required', 'file', 'mimes:csv,txt,xlsx', 'extensions:csv,xlsx', 'max:102400'],
-        ], [
-            'archivo.required' => 'Selecciona el archivo del padrón para importar.',
+        $reglas = ['archivo' => ['required', 'file', 'mimes:csv,txt,xlsx', 'extensions:csv,xlsx', 'max:102400']];
+        $mensajes = [
+            'archivo.required'   => 'Selecciona el archivo del padrón para importar.',
             'archivo.mimes'      => 'El archivo debe ser Excel (.xlsx) o delimitado por comas (.csv).',
             'archivo.extensions' => 'El archivo debe ser Excel (.xlsx) o delimitado por comas (.csv).',
-            'archivo.max'      => 'El tamaño máximo permitido es de 100 MB.',
-        ]);
+            'archivo.max'        => 'El tamaño máximo permitido es de 100 MB.',
+        ];
 
+        // sin barra de avance (por si el navegador no la soporta)
+        if (!$request->hasHeader('X-Progreso')) {
+            $request->validate($reglas, $mensajes);
+            return $this->procesar($request, fn () => null);
+        }
+
+        $validador = \Illuminate\Support\Facades\Validator::make($request->all(), $reglas, $mensajes);
+        if ($validador->fails()) {
+            return response()->json(['error' => $validador->errors()->first()], 422);
+        }
+
+        // con barra de avance: se va mandando el porcentaje mientras se procesa
+        return response()->stream(function () use ($request) {
+            while (ob_get_level() > 0) ob_end_flush();
+            $ultimo = -1;
+            $enviar = function (array $datos) {
+                echo json_encode($datos, JSON_UNESCAPED_UNICODE) . "\n";
+                flush();
+            };
+            $avance = function (string $fase, float $porcentaje) use (&$ultimo, $enviar) {
+                $porcentaje = (int) max(0, min(99, $porcentaje));
+                if ($porcentaje === $ultimo) return;
+                $ultimo = $porcentaje;
+                $enviar(['fase' => $fase, 'porcentaje' => $porcentaje]);
+            };
+            try {
+                $respuesta = $this->procesar($request, $avance);
+                $request->session()->save();
+                $enviar(['fin' => true, 'redirect' => $respuesta->getTargetUrl()]);
+            } catch (\Throwable $e) {
+                report($e);
+                $enviar(['error' => 'Ocurrió un error al importar: ' . $e->getMessage()]);
+            }
+        }, 200, ['Content-Type' => 'application/x-ndjson', 'Cache-Control' => 'no-cache', 'X-Accel-Buffering' => 'no']);
+    }
+
+    private function procesar(Request $request, callable $avance)
+    {
         $archivo = $request->file('archivo');
         $nombre = now()->format('Ymd_His') . '_' . preg_replace('/[^A-Za-z0-9._-]/', '_', $archivo->getClientOriginalName());
         $ruta = $archivo->storeAs($this->carpeta, $nombre, $this->disco);
@@ -59,13 +96,25 @@ class ImportacionController extends Controller
         // si es excel se pasa a csv
         if (strtolower($archivo->getClientOriginalExtension()) === 'xlsx') {
             try {
-                [$csvTemporal, $hojaExcel] = ExcelACsvService::convertir($pathReal);
+                $avance('Leyendo Excel', 2);
+                [$csvTemporal, $hojaExcel] = ExcelACsvService::convertir($pathReal, function ($leidas, $total) use ($avance) {
+                    if ($total > 0) $avance('Leyendo Excel', 2 + 60 * min(1, $leidas / $total));
+                });
             } catch (\Throwable $e) {
                 return redirect()->route('importaciones.index')
                     ->withErrors(['archivo' => 'No se pudo leer el Excel: ' . $e->getMessage()]);
             }
             $pathReal = $csvTemporal;
         }
+
+        // total de filas para el porcentaje de guardado
+        $totalFilas = 0;
+        if ($contar = fopen($pathReal, 'r')) {
+            while (fgets($contar) !== false) $totalFilas++;
+            fclose($contar);
+        }
+        $inicioGuardado = $csvTemporal ? 62 : 2;
+        $avance('Guardando beneficiarios', $inicioGuardado);
 
         $contadorRegistros = 0;
         $catalogo = new CatalogoService();
@@ -305,6 +354,9 @@ class ImportacionController extends Controller
 
                     $contadorRegistros++;
                     if (count($lote) >= $tamanoLote) $guardarLote();
+                    if ($contadorRegistros % 500 === 0 && $totalFilas > 1) {
+                        $avance('Guardando beneficiarios', $inicioGuardado + (96 - $inicioGuardado) * min(1, $contadorRegistros / ($totalFilas - 1)));
+                    }
                 }
                 $guardarLote();
             }
@@ -316,6 +368,7 @@ class ImportacionController extends Controller
 
         // region de cada promotor segun sus grupos
         // grupos que se quedaron sin beneficiarios (los que antes se juntaban de varios anios)
+        $avance('Terminando', 97);
         Grupo::doesntHave('beneficiarios')->delete();
 
         $promotoresCorregidos = CatalogoService::sincronizarRegionesPromotores();
