@@ -2,7 +2,7 @@
     $nombre = mb_strtoupper(trim("{$beneficiario->nombre} {$beneficiario->primer_apellido} {$beneficiario->segundo_apellido}"), 'UTF-8');
     $lugar = $beneficiario->grupo?->lugarFechaReconocimiento() ?? '';
 
-    // tamanios del formato: nombre 24 y lugar 20, siempre en un renglon
+    // tamanos del formato: nombre 24 y lugar 20, siempre en un renglon
     // solo si un texto no cabe en el ancho de la hoja se achica lo justo
     $metricas = app('dompdf')->getFontMetrics();
     $letra = $metricas->getFont('Helvetica', 'normal');
