@@ -16,8 +16,9 @@ class ListaController extends Controller
     public function index()
     {
         $regiones = Region::orderBy('id')->get();
+        $anios = \App\Models\Grupo::aniosDisponibles();
 
-        return view('listas.index', compact('regiones'));
+        return view('listas.index', compact('regiones', 'anios'));
     }
 
     // lista de reconocimientos, una hoja por grupo
@@ -30,6 +31,9 @@ class ListaController extends Controller
         $query = Grupo::with(['municipio', 'promotor'])
             ->whereHas('municipio', fn ($q) => $q->where('region_id', $request->region_id));
 
+        if ($request->filled('anio')) {
+            $query->where('anio', $request->anio);
+        }
         if ($request->filled('promotor_id')) {
             $query->where('promotor_id', $request->promotor_id);
         }

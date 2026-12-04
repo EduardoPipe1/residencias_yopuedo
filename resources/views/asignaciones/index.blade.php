@@ -9,7 +9,15 @@
         <p class="text-gray-600 mt-1">Asignación de grupos por coordinador / promotor, tomada del padrón importado. Los grupos consecutivos se muestran como un rango.</p>
     </div>
 
-    <form method="GET" action="{{ route('asignaciones.index') }}" class="bg-white rounded-xl shadow-md p-6 mb-6 grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+    <form method="GET" action="{{ route('asignaciones.index') }}" class="bg-white rounded-xl shadow-md p-6 mb-6 grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+        <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-1">Año</label>
+            <select name="anio" onchange="this.form.promotor_id.value=''; this.form.submit()" class="w-full border-gray-300 rounded-lg p-2.5 border bg-gray-50 outline-none">
+                @foreach($anios as $a)
+                    <option value="{{ $a }}" @selected($anio == $a)>{{ $a }}</option>
+                @endforeach
+            </select>
+        </div>
         <div>
             <label class="block text-sm font-semibold text-gray-700 mb-1">Región</label>
             <select name="region_id" onchange="this.form.promotor_id.value=''; this.form.submit()" class="w-full border-gray-300 rounded-lg p-2.5 border bg-gray-50 outline-none">
@@ -30,7 +38,7 @@
         </div>
         <div>
             @if(request('region_id') && $asignaciones->isNotEmpty())
-                <a href="{{ route('asignaciones.pdf', request()->only('region_id', 'promotor_id')) }}" target="_blank"
+                <a href="{{ route('asignaciones.pdf', ['anio' => $anio] + request()->only('region_id', 'promotor_id')) }}" target="_blank"
                    class="block w-full text-center bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 px-4 rounded-lg shadow-md transition">
                     Imprimir asignación
                 </a>

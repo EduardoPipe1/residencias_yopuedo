@@ -28,6 +28,10 @@ class IdseController extends Controller
             });
         }
 
+        if ($request->filled('anio')) {
+            $query->where('anio_padron', $request->anio);
+        }
+
         if ($request->filled('estatus')) {
             $query->where('estatus', $request->estatus);
         }
@@ -36,6 +40,8 @@ class IdseController extends Controller
                        ->paginate(15)
                        ->withQueryString();
 
-        return view('idse.index', compact('beneficiarios'));
+        $anios = \App\Models\Grupo::aniosDisponibles();
+
+        return view('idse.index', compact('beneficiarios', 'anios'));
     }
 }

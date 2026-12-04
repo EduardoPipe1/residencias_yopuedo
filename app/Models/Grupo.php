@@ -10,10 +10,17 @@ class Grupo extends Model
         'promotor_id',
         'municipio_id',
         'identificador_grupo',
+        'anio',
         'grupo_inicial',
         'grupo_final',
         'lugar_fecha_evento',
     ];
+
+    // anios que hay en el padron, del mas reciente al mas viejo
+    public static function aniosDisponibles(): array
+    {
+        return static::whereNotNull('anio')->distinct()->orderByDesc('anio')->pluck('anio')->map(fn ($a) => (int) $a)->all();
+    }
 
     public function promotor() { return $this->belongsTo(Promotor::class); }
     public function municipio() { return $this->belongsTo(Municipio::class); }

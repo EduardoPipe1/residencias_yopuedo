@@ -277,18 +277,20 @@ class ImportacionController extends Controller
                         ['region_id' => $regionId, 'estatus' => 'Activo']
                     )->id;
 
-                    if (!isset($cacheGrupos[$grupoIdTexto])) {
+                    // el grupo es numero + anio, los numeros se repiten cada anio
+                    $claveGrupo = "{$grupoIdTexto}|{$anioPadron}";
+                    if (!isset($cacheGrupos[$claveGrupo])) {
                         $grupo = Grupo::firstOrCreate(
-                            ['identificador_grupo' => $grupoIdTexto],
+                            ['identificador_grupo' => $grupoIdTexto, 'anio' => $anioPadron],
                             ['promotor_id' => $promotorId, 'municipio_id' => $municipioId]
                         );
                         if ((int) $grupo->promotor_id !== (int) $promotorId) {
-                            $gruposReasignados[] = "{$grupoIdTexto}: {$nombrePromotorReal}";
+                            $gruposReasignados[] = "{$grupoIdTexto} ({$anioPadron}): {$nombrePromotorReal}";
                             $grupo->update(['promotor_id' => $promotorId]);
                         }
-                        $cacheGrupos[$grupoIdTexto] = $grupo->id;
+                        $cacheGrupos[$claveGrupo] = $grupo->id;
                     }
-                    $grupoId = $cacheGrupos[$grupoIdTexto];
+                    $grupoId = $cacheGrupos[$claveGrupo];
 
                     $lote[$folioLimpio] = [
                             'folio'                        => $folioLimpio,
@@ -318,6 +320,9 @@ class ImportacionController extends Controller
         }
 
         // region de cada promotor segun sus grupos
+        // grupos que se quedaron sin beneficiarios (los que antes se juntaban de varios anios)
+        Grupo::doesntHave('beneficiarios')->delete();
+
         $promotoresCorregidos = CatalogoService::sincronizarRegionesPromotores();
 
         AuditoriaService::registrar('beneficiarios', null, 'importacion_padron', null, [

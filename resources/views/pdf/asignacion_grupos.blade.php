@@ -23,7 +23,7 @@
             <td style="width: 30%;"><img style="height: 48pt;" src="{{ public_path('imagen/nuevo_comienzo.png') }}"></td>
             <td style="width: 40%;">
                 <div class="titulo">Asignación de grupos</div>
-                <div class="subtitulo">{{ $region->nombre }}</div>
+                <div class="subtitulo">{{ $region->nombre }} · {{ $anio }}</div>
             </td>
             <td style="width: 30%; text-align: right;"><img style="height: 48pt;" src="{{ public_path('imagen/yo_puedo.png') }}"></td>
         </tr>

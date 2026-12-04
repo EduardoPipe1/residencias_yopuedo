@@ -17,6 +17,15 @@
         <form action="{{ route('listas.generar') }}" method="GET" target="_blank" class="p-6 space-y-5">
 
             <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Año</label>
+                <select name="anio" x-model="anioSeleccionado" @change="cargarPromotores()" class="w-full border-gray-300 rounded-lg shadow-sm p-2.5 border bg-gray-50 outline-none">
+                    @foreach($anios as $a)
+                <option value="{{ $a }}">{{ $a }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-1">Región</label>
                 <select name="region_id" required x-model="regionSeleccionada" @change="cargarPromotores()" class="w-full border-gray-300 rounded-lg shadow-sm p-2.5 border bg-gray-50 outline-none">
                     <option value="">-- Selecciona una región --</option>
@@ -65,15 +74,17 @@
 <script>
     document.addEventListener('alpine:init', () => {
         Alpine.data('listasApp', () => ({
+            anioSeleccionado: @json((string) ($anios[0] ?? '')),
             regionSeleccionada: '', promotorSeleccionado: '', grupoSeleccionado: '',
+            consulta() { return this.anioSeleccionado ? '?anio=' + this.anioSeleccionado : ''; },
             promotores: [], grupos: [],
 
             cargarPromotores() {
                 this.promotorSeleccionado = ''; this.grupoSeleccionado = '';
                 this.promotores = []; this.grupos = [];
                 if (!this.regionSeleccionada) return;
-                fetch('/reconocimientos/api/promotores/' + this.regionSeleccionada).then(r => r.json()).then(d => this.promotores = d);
-                fetch('/reconocimientos/api/grupos/region/' + this.regionSeleccionada).then(r => r.json()).then(d => this.grupos = d);
+                fetch('/reconocimientos/api/promotores/' + this.regionSeleccionada + this.consulta()).then(r => r.json()).then(d => this.promotores = d);
+                fetch('/reconocimientos/api/grupos/region/' + this.regionSeleccionada + this.consulta()).then(r => r.json()).then(d => this.grupos = d);
             },
 
             cargarGrupos() {
@@ -81,7 +92,7 @@
                 const url = this.promotorSeleccionado
                     ? '/reconocimientos/api/grupos/promotor/' + this.promotorSeleccionado
                     : '/reconocimientos/api/grupos/region/' + this.regionSeleccionada;
-                fetch(url).then(r => r.json()).then(d => this.grupos = d);
+                fetch(url + this.consulta()).then(r => r.json()).then(d => this.grupos = d);
             },
         }));
     });

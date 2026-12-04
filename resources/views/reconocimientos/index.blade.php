@@ -52,6 +52,15 @@
                 <form action="/reconocimientos/masivo" method="GET" target="_blank" class="space-y-5">
                     
                     <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Año</label>
+                        <select name="anio" x-model="anioSeleccionado" @change="cargarPromotores()" class="w-full border-gray-300 rounded-lg shadow-sm p-2.5 border bg-gray-50 outline-none">
+                            @foreach($anios as $a)
+                                <option value="{{ $a }}">{{ $a }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
                         <label class="block text-sm font-semibold text-gray-700 mb-1">Región</label>
                         <select name="region_id" x-model="regionSeleccionada" @change="cargarPromotores()" class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-green-600 focus:border-green-600 p-2.5 border bg-gray-50 outline-none">
                             <option value="">-- Todas las Regiones --</option>
@@ -66,7 +75,7 @@
                         <label class="block text-sm font-semibold text-gray-700 mb-1">Promotor Asignado</label>
                         <select name="promotor_id" x-model="promotorSeleccionado" @change="cargarGrupos()" class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-green-600 focus:border-green-600 p-2.5 border bg-gray-50 outline-none">
                             <option value="">-- Todos los Promotores --</option>
-                            <template x-for="promotor in promotoresFiltrados" :key="promotor.id">
+                            <template x-for="promotor in promotores" :key="promotor.id">
                                 <option :value="promotor.id" x-text="promotor.nombre_completo"></option>
                             </template>
                         </select>
@@ -76,7 +85,7 @@
                         <label class="block text-sm font-semibold text-gray-700 mb-1">Grupo Formativo</label>
                         <select name="grupo_id" x-model="grupoSeleccionado" class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-green-600 focus:border-green-600 p-2.5 border bg-gray-50 outline-none">
                             <option value="">-- Todos los Grupos --</option>
-                            <template x-for="grupo in gruposFiltrados" :key="grupo.id">
+                            <template x-for="grupo in grupos" :key="grupo.id">
                                 <option :value="grupo.id" x-text="grupo.nombre_mostrar"></option>
                             </template>
                         </select>
@@ -112,57 +121,28 @@
     document.addEventListener('alpine:init', () => {
         Alpine.data('reconocimientosApp', () => ({
             folioBeneficiario: '',
-            regionSeleccionada: '', 
-            promotorSeleccionado: '',
-            grupoSeleccionado: '',
-            
-            promotoresFiltrados: @json($promotores),
-            gruposFiltrados: @json($grupos->map(function($g){ return ['id'=>$g->id, 'nombre_mostrar'=>$g->identificador_grupo . ' - ' . ($g->municipio->nombre ?? '')]; })),
+            anioSeleccionado: @json((string) ($anios[0] ?? '')),
+            regionSeleccionada: '', promotorSeleccionado: '', grupoSeleccionado: '',
+            promotores: [], grupos: [],
+
+            consulta() { return this.anioSeleccionado ? '?anio=' + this.anioSeleccionado : ''; },
 
             cargarPromotores() {
-                this.promotorSeleccionado = '';
-                this.grupoSeleccionado = '';
-                this.promotoresFiltrados = [];
-                this.gruposFiltrados = [];
-                
-                if (this.regionSeleccionada) {
-                    fetch('/reconocimientos/api/promotores/' + this.regionSeleccionada)
-                        .then(res => res.json())
-                        .then(data => {
-                            this.promotoresFiltrados = data;
-                        });
-                    
-                    fetch('/reconocimientos/api/grupos/region/' + this.regionSeleccionada)
-                        .then(res => res.json())
-                        .then(data => {
-                            this.gruposFiltrados = data;
-                        });
-                } else {
-                    this.promotoresFiltrados = @json($promotores);
-                    this.gruposFiltrados = @json($grupos->map(function($g){ return ['id'=>$g->id, 'nombre_mostrar'=>$g->identificador_grupo . ' - ' . ($g->municipio->nombre ?? '')]; }));
-                }
+                this.promotorSeleccionado = ''; this.grupoSeleccionado = '';
+                this.promotores = []; this.grupos = [];
+                if (!this.regionSeleccionada) return;
+                fetch('/reconocimientos/api/promotores/' + this.regionSeleccionada + this.consulta()).then(r => r.json()).then(d => this.promotores = d);
+                fetch('/reconocimientos/api/grupos/region/' + this.regionSeleccionada + this.consulta()).then(r => r.json()).then(d => this.grupos = d);
             },
 
             cargarGrupos() {
-                this.grupoSeleccionado = '';
-                this.gruposFiltrados = [];
-                
-                if (this.promotorSeleccionado) {
-                    fetch('/reconocimientos/api/grupos/promotor/' + this.promotorSeleccionado)
-                        .then(res => res.json())
-                        .then(data => {
-                            this.gruposFiltrados = data;
-                        });
-                } else if (this.regionSeleccionada) {
-                    fetch('/reconocimientos/api/grupos/region/' + this.regionSeleccionada)
-                        .then(res => res.json())
-                        .then(data => {
-                            this.gruposFiltrados = data;
-                        });
-                } else {
-                     this.gruposFiltrados = @json($grupos->map(function($g){ return ['id'=>$g->id, 'nombre_mostrar'=>$g->identificador_grupo . ' - ' . ($g->municipio->nombre ?? '')]; }));
-                }
-            }
+                this.grupoSeleccionado = ''; this.grupos = [];
+                if (!this.regionSeleccionada) return;
+                const url = this.promotorSeleccionado
+                    ? '/reconocimientos/api/grupos/promotor/' + this.promotorSeleccionado
+                    : '/reconocimientos/api/grupos/region/' + this.regionSeleccionada;
+                fetch(url + this.consulta()).then(r => r.json()).then(d => this.grupos = d);
+            },
         }))
     })
 </script>

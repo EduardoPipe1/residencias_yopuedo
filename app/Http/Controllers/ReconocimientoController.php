@@ -18,6 +18,7 @@ class ReconocimientoController extends Controller
     public static function describirFiltros(Request $request): array
     {
         return [
+            'Año'      => $request->input('anio') ?: 'Todos',
             'Región'   => $request->filled('region_id') ? (Region::find($request->region_id)->nombre ?? $request->region_id) : 'Todas',
             'Promotor' => $request->filled('promotor_id') ? (Promotor::find($request->promotor_id)->nombre_completo ?? $request->promotor_id) : 'Todos',
             'Grupo'    => $request->filled('grupo_id') ? (Grupo::find($request->grupo_id)->identificador_grupo ?? $request->grupo_id) : 'Todos',
@@ -27,11 +28,10 @@ class ReconocimientoController extends Controller
 
     public function index(Request $request)
     {
-        $grupos = Grupo::with('municipio')->orderBy('identificador_grupo')->get();
-        $promotores = Promotor::orderBy('nombre_completo')->get();
         $regiones = Region::orderBy('id')->get();
+        $anios = Grupo::aniosDisponibles();
 
-        return view('reconocimientos.index', compact('grupos', 'promotores', 'regiones'));
+        return view('reconocimientos.index', compact('regiones', 'anios'));
     }
 
     public function individual($folio)
@@ -66,6 +66,10 @@ class ReconocimientoController extends Controller
 
         if ($request->filled('grupo_id')) {
             $query->where('grupo_id', $request->grupo_id);
+        }
+
+        if ($request->filled('anio')) {
+            $query->whereHas('grupo', fn($q) => $q->where('anio', $request->anio));
         }
 
         if ($request->filled('promotor_id')) {
@@ -106,51 +110,51 @@ class ReconocimientoController extends Controller
         return $pdf->stream('Reconocimientos_Masivos_' . now()->format('Ymd_His') . '.pdf');
     }
 
-    public function obtenerPromotoresPorRegion($regionId)
+    // datos para los select, se filtran por anio si viene ?anio=
+    public function obtenerPromotoresPorRegion(Request $request, $regionId)
     {
         $regionId = (int) $regionId;
+        $anio = $request->query('anio');
 
-        $promotores = Promotor::where('region_id', $regionId)
-                              ->orWhereHas('grupos.municipio', fn($q) => $q->where('region_id', $regionId))
-                              ->orderBy('nombre_completo', 'asc')
-                              ->get(['id', 'nombre_completo']); 
-                              
+        $promotores = Promotor::whereHas('grupos', function ($q) use ($regionId, $anio) {
+                $q->whereHas('municipio', fn ($m) => $m->where('region_id', $regionId));
+                if ($anio) $q->where('anio', $anio);
+            })
+            ->when(!$anio, fn ($q) => $q->orWhere('region_id', $regionId))
+            ->orderBy('nombre_completo')
+            ->get(['id', 'nombre_completo']);
+
         return response()->json($promotores);
     }
 
-    public function obtenerGruposPorRegion($regionId)
+    public function obtenerGruposPorRegion(Request $request, $regionId)
     {
         $grupos = Grupo::with('municipio')
-            ->whereHas('municipio', function($q) use ($regionId) {
-                $q->where('region_id', (int) $regionId);
-            })
-            ->orderBy('identificador_grupo')
+            ->whereHas('municipio', fn ($q) => $q->where('region_id', (int) $regionId))
+            ->when($request->query('anio'), fn ($q, $anio) => $q->where('anio', $anio))
             ->get();
-        
-        $gruposMapeados = $grupos->map(function ($grupo) {
-            return [
-                'id' => $grupo->id,
-                'nombre_mostrar' => $grupo->identificador_grupo . ' - ' . ($grupo->municipio->nombre ?? 'Sin Municipio')
-            ];
-        });
 
-        return response()->json($gruposMapeados);
+        return response()->json(self::mapearGrupos($grupos));
     }
 
-    public function obtenerGruposPorPromotor($promotorId)
+    public function obtenerGruposPorPromotor(Request $request, $promotorId)
     {
         $grupos = Grupo::with('municipio')
             ->where('promotor_id', (int) $promotorId)
-            ->orderBy('identificador_grupo')
+            ->when($request->query('anio'), fn ($q, $anio) => $q->where('anio', $anio))
             ->get();
-        
-        $gruposMapeados = $grupos->map(function ($grupo) {
-            return [
-                'id' => $grupo->id,
-                'nombre_mostrar' => $grupo->identificador_grupo . ' - ' . ($grupo->municipio->nombre ?? 'Sin Municipio')
-            ];
-        });
 
-        return response()->json($gruposMapeados);
+        return response()->json(self::mapearGrupos($grupos));
+    }
+
+    private static function mapearGrupos($grupos)
+    {
+        return $grupos
+            ->sortBy(fn ($g) => [(int) $g->identificador_grupo, $g->identificador_grupo])
+            ->values()
+            ->map(fn ($g) => [
+                'id' => $g->id,
+                'nombre_mostrar' => $g->identificador_grupo . ' - ' . ($g->municipio->nombre ?? 'Sin Municipio'),
+            ]);
     }
 }

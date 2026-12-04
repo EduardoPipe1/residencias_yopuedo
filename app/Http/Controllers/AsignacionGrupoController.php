@@ -15,10 +15,12 @@ class AsignacionGrupoController extends Controller
     public function index(Request $request)
     {
         $regiones = Region::orderBy('id')->get();
-        $promotores = $request->filled('region_id') ? $this->promotoresDeRegion((int) $request->region_id) : collect();
+        $anios = Grupo::aniosDisponibles();
+        $anio = $this->anio($request);
+        $promotores = $request->filled('region_id') ? $this->promotoresDeRegion((int) $request->region_id, $anio) : collect();
         $asignaciones = $request->filled('region_id') ? $this->asignaciones($request) : collect();
 
-        return view('asignaciones.index', compact('regiones', 'promotores', 'asignaciones'));
+        return view('asignaciones.index', compact('regiones', 'anios', 'anio', 'promotores', 'asignaciones'));
     }
 
     public function pdf(Request $request)
@@ -29,23 +31,30 @@ class AsignacionGrupoController extends Controller
 
         $asignaciones = $this->asignaciones($request);
         $region = Region::find($request->region_id);
+        $anio = $this->anio($request);
 
         $filtros = ReconocimientoController::describirFiltros($request);
         AuditoriaService::registrar('grupos', null, 'emision_asignacion_grupos', null, [
-            'filtros' => ['Región' => $filtros['Región'], 'Promotor' => $filtros['Promotor']],
+            'filtros' => ['Año' => $anio, 'Región' => $filtros['Región'], 'Promotor' => $filtros['Promotor']],
             'total'   => $asignaciones->count(),
             'rangos'  => $asignaciones->map(fn ($f) => ['promotor' => $f['promotor'], 'gpo_inicial' => $f['gpo_inicial'], 'gpo_final' => $f['gpo_final']])->values()->all(),
-        ], "Asignación de grupos - {$filtros['Región']} - Promotor: {$filtros['Promotor']}");
+        ], "Asignación de grupos {$anio} - {$filtros['Región']} - Promotor: {$filtros['Promotor']}");
 
-        return Pdf::loadView('pdf.asignacion_grupos', compact('asignaciones', 'region'))
+        return Pdf::loadView('pdf.asignacion_grupos', compact('asignaciones', 'region', 'anio'))
                   ->setPaper('letter', 'portrait')
                   ->stream('Asignacion_Grupos_' . now()->format('Ymd_His') . '.pdf');
     }
 
-    private function promotoresDeRegion(int $regionId): Collection
+    // anio elegido, si no se elige se usa el mas reciente
+    private function anio(Request $request): ?int
     {
-        return Promotor::where('region_id', $regionId)
-            ->orWhereHas('grupos.municipio', fn ($q) => $q->where('region_id', $regionId))
+        return $request->filled('anio') ? (int) $request->anio : (Grupo::aniosDisponibles()[0] ?? null);
+    }
+
+    private function promotoresDeRegion(int $regionId, ?int $anio): Collection
+    {
+        return Promotor::whereHas('grupos', fn ($q) => $q->where('anio', $anio)
+                ->whereHas('municipio', fn ($m) => $m->where('region_id', $regionId)))
             ->orderBy('nombre_completo')
             ->get(['id', 'nombre_completo']);
     }
@@ -55,6 +64,7 @@ class AsignacionGrupoController extends Controller
     {
         $grupos = Grupo::with('promotor:id,nombre_completo')
             ->whereHas('municipio', fn ($q) => $q->where('region_id', $request->region_id))
+            ->where('anio', $this->anio($request))
             ->get(['id', 'identificador_grupo', 'promotor_id'])
             ->sortBy(fn ($g) => [ctype_digit($g->identificador_grupo) ? (int) $g->identificador_grupo : PHP_INT_MAX, $g->identificador_grupo])
             ->values();

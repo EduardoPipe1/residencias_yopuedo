@@ -16,7 +16,7 @@
     </div>
 
     <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-5 mb-6">
-        <form method="GET" action="{{ url('/idse') }}" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <form method="GET" action="{{ url('/idse') }}" class="grid grid-cols-1 md:grid-cols-5 gap-4">
             
             <div>
                 <label for="buscar" class="block text-xs font-bold text-gray-700 uppercase mb-1">Folio o CURP</label>
@@ -30,6 +30,17 @@
                 <input type="text" name="nombre" id="nombre" value="{{ request('nombre') }}" 
                        placeholder="Nombre del participante" 
                        class="w-full text-sm border border-gray-300 rounded px-3 py-2 focus:outline-none focus:border-[#004F9F] focus:ring-1 focus:ring-[#004F9F]">
+            </div>
+
+            <div>
+                <label for="anio" class="block text-xs font-bold text-gray-700 uppercase mb-1">Año</label>
+                <select name="anio" id="anio"
+                        class="w-full text-sm border border-gray-300 rounded px-3 py-2 focus:outline-none focus:border-[#004F9F] focus:ring-1 focus:ring-[#004F9F] bg-white">
+                    <option value="">Todos los años</option>
+                    @foreach($anios as $a)
+                        <option value="{{ $a }}" {{ (string) request('anio') === (string) $a ? 'selected' : '' }}>{{ $a }}</option>
+                    @endforeach
+                </select>
             </div>
 
             <div>
