@@ -31,8 +31,13 @@ class Beneficiario extends Model
         'CANCELADO'  => 'bg-red-100 text-red-800 border-red-300',
     ];
 
-    // solo los graduados reciben reconocimiento
-    public const ESTATUS_RECONOCIMIENTO = 'GRADUADO';
+    // avance minimo para poder imprimir el reconocimiento
+    public const AVANCE_MINIMO = 75;
+
+    public function puedeRecibirReconocimiento(): bool
+    {
+        return (float) $this->porc_avance >= self::AVANCE_MINIMO;
+    }
 
     public static function normalizarEstatus(?string $texto): string
     {

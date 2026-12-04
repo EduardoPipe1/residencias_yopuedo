@@ -22,7 +22,7 @@ class ReconocimientoController extends Controller
             'Región'   => $request->filled('region_id') ? (Region::find($request->region_id)->nombre ?? $request->region_id) : 'Todas',
             'Promotor' => $request->filled('promotor_id') ? (Promotor::find($request->promotor_id)->nombre_completo ?? $request->promotor_id) : 'Todos',
             'Grupo'    => $request->filled('grupo_id') ? (Grupo::find($request->grupo_id)->identificador_grupo ?? $request->grupo_id) : 'Todos',
-            'Estatus'  => Beneficiario::ESTATUS_RECONOCIMIENTO,
+            'Criterio' => 'Avance de ' . Beneficiario::AVANCE_MINIMO . '% o más',
         ];
     }
 
@@ -42,6 +42,12 @@ class ReconocimientoController extends Controller
         if (!$beneficiario) {
             return redirect()->route('reconocimientos.index')
                 ->with('warning', "No se encontró ningún beneficiario con el folio {$folio}.");
+        }
+
+        if (!$beneficiario->puedeRecibirReconocimiento()) {
+            return redirect()->route('reconocimientos.index')
+                ->with('warning', "El folio {$folio} tiene {$beneficiario->porc_avance}% de avance ({$beneficiario->estatus}). "
+                    . 'Se necesita ' . Beneficiario::AVANCE_MINIMO . '% o más para imprimir su reconocimiento.');
         }
 
         $beneficiario->loadMissing('grupo.municipio');
@@ -80,7 +86,7 @@ class ReconocimientoController extends Controller
             $query->whereHas('grupo.municipio', fn($q) => $q->where('region_id', $request->region_id));
         }
 
-        $query->where('estatus', Beneficiario::ESTATUS_RECONOCIMIENTO);
+        $query->where('porc_avance', '>=', Beneficiario::AVANCE_MINIMO);
 
         $total = (clone $query)->count();
         if ($total > self::MAXIMO_POR_IMPRESION) {
@@ -93,7 +99,7 @@ class ReconocimientoController extends Controller
                                ->get();
 
         if ($beneficiarios->isEmpty()) {
-            return redirect()->route('reconocimientos.index')->with('warning', 'No se encontraron registros acreditados con los filtros seleccionados.');
+            return redirect()->route('reconocimientos.index')->with('warning', 'No se encontraron beneficiarios con ' . Beneficiario::AVANCE_MINIMO . '% de avance o más con los filtros seleccionados.');
         }
 
         $filtros = self::describirFiltros($request);
