@@ -4,7 +4,7 @@
     .page-break { page-break-after: always; }
     .container { position: relative; width: 792pt; height: 612pt; }
 
-    .nombre-container { position: absolute; top: 235pt; left: 239pt; right: 20pt; text-align: center; white-space: nowrap; }
+    .nombre-container { position: absolute; top: 206pt; left: 239pt; right: 20pt; text-align: center; white-space: nowrap; }
     .beneficiario-nombre { text-transform: uppercase; }
 
     .fecha-container { position: absolute; top: 365pt; left: 239pt; right: 20pt; text-align: center; white-space: nowrap; }
