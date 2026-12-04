@@ -31,12 +31,17 @@ class Beneficiario extends Model
         'CANCELADO'  => 'bg-red-100 text-red-800 border-red-300',
     ];
 
-    // avance minimo para poder imprimir el reconocimiento
+    // reconocimiento: los graduados siempre, los demas desde 75 de avance
     public const AVANCE_MINIMO = 75;
 
     public function puedeRecibirReconocimiento(): bool
     {
-        return (float) $this->porc_avance >= self::AVANCE_MINIMO;
+        return $this->estatus === 'GRADUADO' || (float) $this->porc_avance >= self::AVANCE_MINIMO;
+    }
+
+    public function scopeConReconocimiento($query)
+    {
+        return $query->where(fn ($q) => $q->where('estatus', 'GRADUADO')->orWhere('porc_avance', '>=', self::AVANCE_MINIMO));
     }
 
     public static function normalizarEstatus(?string $texto): string
