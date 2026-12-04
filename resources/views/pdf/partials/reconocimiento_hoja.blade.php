@@ -11,7 +11,7 @@
         return $medida > $ancho ? floor($tamano * $ancho / $medida * 10) / 10 : $tamano;
     };
     $tamanoNombre = $ajustar($nombre, 24, 792 - 239 - 20);
-    $tamanoLugar = $ajustar($lugar, 20, 792 - 97 - 20);
+    $tamanoLugar = $ajustar($lugar, 20, 792 - 239 - 20);
 @endphp
 <div class="container {{ !empty($saltoPagina) ? 'page-break' : '' }}">
     <div class="nombre-container">
