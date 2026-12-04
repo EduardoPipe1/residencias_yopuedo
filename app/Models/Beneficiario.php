@@ -23,5 +23,22 @@ class Beneficiario extends Model
         'observaciones',
     ];
 
+    // estatus del padron y su color en pantalla
+    public const ESTATUS = [
+        'GRADUADO'   => 'bg-emerald-100 text-emerald-800 border-emerald-300',
+        'EN PROCESO' => 'bg-blue-100 text-[#004F9F] border-blue-200',
+        'BAJA'       => 'bg-amber-100 text-amber-800 border-amber-300',
+        'CANCELADO'  => 'bg-red-100 text-red-800 border-red-300',
+    ];
+
+    // solo los graduados reciben reconocimiento
+    public const ESTATUS_RECONOCIMIENTO = 'GRADUADO';
+
+    public static function normalizarEstatus(?string $texto): string
+    {
+        $estatus = preg_replace('/\s+/', ' ', mb_strtoupper(trim((string) $texto), 'UTF-8'));
+        return $estatus === '' ? 'SIN ESTATUS' : $estatus;
+    }
+
     public function grupo() { return $this->belongsTo(Grupo::class); }
 }

@@ -227,17 +227,12 @@ class ImportacionController extends Controller
                     $rawAvance  = isset($col['PorcAvance']) && isset($fila[$col['PorcAvance']]) ? str_replace('%', '', trim($fila[$col['PorcAvance']])) : '0';
                     $avanceNum  = (float)$rawAvance;
 
-                    $esAcreditado = (
-                        strcasecmp($rawEstatus, 'Acreditado') === 0 || 
-                        strcasecmp($rawEstatus, 'GRADUADO') === 0 || 
-                        $avanceNum >= 100
-                    );
-
-                    $estatusFinal    = $esAcreditado ? 'Acreditado' : 'No Acreditado';
-                    $porcAvanceFinal = $esAcreditado ? 100.00 : 0.00;
+                    // el estatus se guarda como viene en el excel
+                    $estatusFinal    = Beneficiario::normalizarEstatus($rawEstatus);
+                    $porcAvanceFinal = max(0, min(100, $avanceNum));
                     $totAsistencias  = isset($col['TotAsistencias']) && isset($fila[$col['TotAsistencias']]) && is_numeric(trim($fila[$col['TotAsistencias']])) 
                         ? (int)trim($fila[$col['TotAsistencias']]) 
-                        : ($esAcreditado ? 10 : 0);
+                        : 0;
 
                     $rawFecha = isset($col['FechaTermino']) && isset($fila[$col['FechaTermino']]) ? trim($fila[$col['FechaTermino']]) : '';
                     $fechaTermino = null;

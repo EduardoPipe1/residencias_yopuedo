@@ -22,7 +22,7 @@ class ReconocimientoController extends Controller
             'Región'   => $request->filled('region_id') ? (Region::find($request->region_id)->nombre ?? $request->region_id) : 'Todas',
             'Promotor' => $request->filled('promotor_id') ? (Promotor::find($request->promotor_id)->nombre_completo ?? $request->promotor_id) : 'Todos',
             'Grupo'    => $request->filled('grupo_id') ? (Grupo::find($request->grupo_id)->identificador_grupo ?? $request->grupo_id) : 'Todos',
-            'Estatus'  => 'Acreditado',
+            'Estatus'  => Beneficiario::ESTATUS_RECONOCIMIENTO,
         ];
     }
 
@@ -80,7 +80,7 @@ class ReconocimientoController extends Controller
             $query->whereHas('grupo.municipio', fn($q) => $q->where('region_id', $request->region_id));
         }
 
-        $query->where('estatus', 'Acreditado');
+        $query->where('estatus', Beneficiario::ESTATUS_RECONOCIMIENTO);
 
         $total = (clone $query)->count();
         if ($total > self::MAXIMO_POR_IMPRESION) {

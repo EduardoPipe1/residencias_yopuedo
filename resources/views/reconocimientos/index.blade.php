@@ -91,8 +91,7 @@
                         </select>
                     </div>
 
-                    <input type="hidden" name="estatus" value="Acreditado">
-                    <p class="text-xs text-gray-500">Se imprimen únicamente los beneficiarios con estatus <span class="font-semibold">Acreditado</span>.</p>
+                    <p class="text-xs text-gray-500">Se imprimen únicamente los beneficiarios con estatus <span class="font-semibold">GRADUADO</span>.</p>
                     
                     <div class="pt-2">
                         <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg shadow-md transition-all duration-200">

@@ -48,8 +48,9 @@
                 <select name="estatus" id="estatus" 
                         class="w-full text-sm border border-gray-300 rounded px-3 py-2 focus:outline-none focus:border-[#004F9F] focus:ring-1 focus:ring-[#004F9F] bg-white">
                     <option value="">Todos los estatus</option>
-                    <option value="Acreditado" {{ request('estatus') === 'Acreditado' ? 'selected' : '' }}>Acreditado</option>
-                    <option value="No Acreditado" {{ request('estatus') === 'No Acreditado' ? 'selected' : '' }}>No Acreditado</option>
+                    @foreach(array_keys(\App\Models\Beneficiario::ESTATUS) as $e)
+                        <option value="{{ $e }}" {{ request('estatus') === $e ? 'selected' : '' }}>{{ $e }}</option>
+                    @endforeach
                 </select>
             </div>
 
@@ -99,15 +100,9 @@
                                 {{ number_format($b->porc_avance, 2) }}%
                             </td>
                             <td class="px-5 py-3.5 text-center">
-                                @if($b->estatus === 'Acreditado')
-                                    <span class="inline-block px-3 py-0.5 text-[11px] font-black uppercase tracking-wider rounded bg-emerald-100 text-emerald-800 border border-emerald-300">
-                                        ACREDITADO
-                                    </span>
-                                @else
-                                    <span class="inline-block px-3 py-0.5 text-[11px] font-black uppercase tracking-wider rounded bg-blue-100 text-[#004F9F] border border-blue-200">
-                                        NO ACREDITADO
-                                    </span>
-                                @endif
+                                <span class="inline-block px-3 py-0.5 text-[11px] font-black uppercase tracking-wider rounded border {{ \App\Models\Beneficiario::ESTATUS[$b->estatus] ?? 'bg-gray-100 text-gray-700 border-gray-300' }}">
+                                    {{ $b->estatus }}
+                                </span>
                             </td>
                         </tr>
                     @empty
