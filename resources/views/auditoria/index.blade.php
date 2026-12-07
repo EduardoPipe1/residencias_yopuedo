@@ -107,6 +107,19 @@
                                 </table>
                             </div>
                         </template>
+                        <template x-if="detalle.datos.folios">
+                            <div>
+                                <p class="font-semibold text-gray-700 mb-1">Solicitudes (<span x-text="detalle.datos.total"></span>)</p>
+                                <table class="w-full text-xs border">
+                                    <thead class="bg-gray-100"><tr><th class="p-1.5 text-left">Folio</th><th class="p-1.5 text-left">Promotor</th></tr></thead>
+                                    <tbody>
+                                        <template x-for="f in detalle.datos.folios">
+                                            <tr class="border-t"><td class="p-1.5" x-text="f.folio"></td><td class="p-1.5" x-text="f.promotor"></td></tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </template>
                         <template x-if="detalle.datos.rangos">
                             <p class="text-gray-700">Rangos impresos: <b x-text="detalle.datos.total"></b></p>
                         </template>

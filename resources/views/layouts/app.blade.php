@@ -59,10 +59,11 @@
                         ['url' => '/idse',              'activo' => 'idse*',              'texto' => 'Padrón IDSE'],
                         ['url' => '/importaciones',     'activo' => 'importaciones*',     'texto' => 'Importación'],
                         ['url' => '/promotores-grupos', 'activo' => 'promotores-grupos*', 'texto' => 'Promotores y Grupos'],
+                        ['url' => '/estadisticas',      'activo' => 'estadisticas*',      'texto' => 'Estadísticas'],
                         ['url' => '/auditoria',         'activo' => 'auditoria*',         'texto' => 'Bitácora'],
                     ];
                     $menuImpresion = [
-                        ['url' => '/folios',          'activo' => 'folios*',          'texto' => 'Solicitudes'],
+                        ['url' => '/solicitudes',     'activo' => 'solicitudes*',     'texto' => 'Solicitudes'],
                         ['url' => '/listas',          'activo' => 'listas*',          'texto' => 'Listas'],
                         ['url' => '/reconocimientos', 'activo' => 'reconocimientos*', 'texto' => 'Reconocimientos'],
                     ];

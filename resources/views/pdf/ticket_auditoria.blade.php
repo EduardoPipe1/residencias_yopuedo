@@ -67,6 +67,18 @@
         </table>
     @endif
 
+    @if(!empty($datos['folios']))
+        <h3>Solicitudes impresas ({{ $datos['total'] }})</h3>
+        <table class="tabla">
+            <thead><tr><th style="width:8%">#</th><th style="width:30%">Folio</th><th>Promotor</th></tr></thead>
+            <tbody>
+                @foreach($datos['folios'] as $i => $f)
+                    <tr><td class="centro">{{ $i + 1 }}</td><td class="centro">{{ $f['folio'] }}</td><td>{{ $f['promotor'] }}</td></tr>
+                @endforeach
+            </tbody>
+        </table>
+    @endif
+
     @if(!empty($datos['rangos']))
         <h3>Rangos impresos ({{ $datos['total'] }})</h3>
         <table class="tabla">

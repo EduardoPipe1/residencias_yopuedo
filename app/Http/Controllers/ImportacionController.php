@@ -118,6 +118,7 @@ class ImportacionController extends Controller
 
         $contadorRegistros = 0;
         $catalogo = new CatalogoService();
+        $nombresMunicipios = Municipio::pluck('nombre', 'id')->all();
         $avisos = [];
         $gruposReasignados = [];
 
@@ -206,6 +207,7 @@ class ImportacionController extends Controller
                     DB::transaction(function () use ($lote) {
                         Beneficiario::upsert(array_values($lote), ['folio'], [
                             'curp', 'nombre', 'primer_apellido', 'segundo_apellido', 'grupo_id',
+                            'sexo', 'edad', 'municipio_residencia', 'localidad',
                             'tot_asistencias', 'porc_avance', 'estatus', 'anio_padron',
                             'fecha_termino', 'respuesta_aprendizajes_cambio', 'observaciones',
                         ]);
@@ -229,6 +231,17 @@ class ImportacionController extends Controller
                     if (empty($folioLimpio)) {
                         continue;
                     }
+
+                    // datos para estadisticas: sexo, edad actual, municipio donde vive y localidad
+                    $valor = fn ($k) => isset($col[$k]) && isset($fila[$col[$k]]) ? trim($fila[$col[$k]]) : '';
+                    $sexo = strtoupper(substr($valor('Sexo'), 0, 1));
+                    $sexo = in_array($sexo, ['H', 'M'], true) ? $sexo : null;
+                    $edad = is_numeric($valor('P_EDAD_ACTUAL')) ? (int) $valor('P_EDAD_ACTUAL') : null;
+                    if ($edad !== null && ($edad < 0 || $edad > 120)) $edad = null;
+                    $textoResidencia = $valor('P_Municipio');
+                    $municipioResidencia = $textoResidencia === '' ? null
+                        : (($m = $catalogo->municipio($textoResidencia)) ? $nombresMunicipios[$m['id']] : mb_strtoupper($textoResidencia, 'UTF-8'));
+                    $localidad = $valor('G_Localidad') !== '' ? mb_strtoupper($valor('G_Localidad'), 'UTF-8') : null;
 
                     $curp = null;
                     if (isset($col['P_CURP']) && isset($fila[$col['P_CURP']])) {
@@ -350,6 +363,10 @@ class ImportacionController extends Controller
                             'fecha_termino'                => $fechaTermino,
                             'respuesta_aprendizajes_cambio' => $respAprendizaje,
                             'observaciones'                => $observaciones,
+                            'sexo'                         => $sexo,
+                            'edad'                         => $edad,
+                            'municipio_residencia'         => $municipioResidencia,
+                            'localidad'                    => $localidad,
                     ];
 
                     $contadorRegistros++;

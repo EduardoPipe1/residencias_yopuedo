@@ -15,7 +15,7 @@ class ExcelACsvService
     private const COLUMNA_CLAVE = 'P_FolioBeneficiario';
 
     // busca la hoja del padron y la convierte a csv
-    public static function convertir(string $rutaXlsx, ?callable $avance = null): array
+    public static function convertir(string $rutaXlsx, ?callable $avance = null, string $columnaClave = self::COLUMNA_CLAVE): array
     {
         $totalEstimado = self::filasEstimadas($rutaXlsx);
         // textos del excel en memoria para que no tarde
@@ -40,7 +40,7 @@ class ExcelACsvService
                     $valores = array_map(fn ($c) => $c->getValue(), $fila->getCells());
 
                     if ($salida === null) {
-                        if (!in_array(self::COLUMNA_CLAVE, array_map(fn ($v) => trim((string) $v), $valores), true)) {
+                        if (!in_array(mb_strtolower($columnaClave), array_map(fn ($v) => mb_strtolower(trim((string) $v)), $valores), true)) {
                             continue 2;
                         }
                         $indicePorcentaje = array_search('PorcAvance', $valores, true);
@@ -74,7 +74,7 @@ class ExcelACsvService
             $reader->close();
         }
 
-        throw new RuntimeException('No se encontró en el Excel una hoja con la columna ' . self::COLUMNA_CLAVE . '.');
+        throw new RuntimeException('No se encontró en el Excel una hoja con la columna ' . $columnaClave . '.');
     }
 
     // cuantas filas tiene la hoja mas grande, para calcular el porcentaje
