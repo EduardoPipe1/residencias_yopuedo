@@ -2,9 +2,9 @@
 @section('titulo', 'Importación de Padrón')
 @section('contenido')
 
-    <div class="mb-6">
-        <h1 class="text-2xl font-bold text-[#002F6C]">Carga y Migración del Padrón</h1>
-        <p class="text-sm text-gray-600">Módulo de transferencia masiva de registros hacia la base de datos relacional MySQL.</p>
+    <div class="mb-6 bg-white p-6 rounded-lg shadow-sm border-l-4 border-[#0072CE]">
+        <h1 class="text-2xl font-bold text-gray-900 uppercase tracking-wide">Carga y Migración del Padrón</h1>
+        <p class="text-gray-600 mt-1">Módulo de transferencia masiva de registros hacia la base de datos relacional MySQL.</p>
     </div>
 
     @if(session('success'))

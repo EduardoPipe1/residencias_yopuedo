@@ -2,10 +2,10 @@
 @section('titulo', 'Padrón de Beneficiarios')
 @section('contenido')
 
-    <div class="mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <div class="mb-6 bg-white p-6 rounded-lg shadow-sm border-l-4 border-[#0072CE] flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-black text-[#002F6C] uppercase tracking-tight">Buscador de Beneficiarios</h1>
-            <p class="text-sm text-gray-600">Padrón consolidado del programa "Yo Puedo, Guanajuato Puede".</p>
+            <h1 class="text-2xl font-bold text-gray-900 uppercase tracking-wide">Buscador de Beneficiarios</h1>
+            <p class="text-gray-600 mt-1">Padrón consolidado del programa "Yo Puedo, Guanajuato Puede".</p>
         </div>
         <div>
             <a href="{{ url('/importaciones') }}" 

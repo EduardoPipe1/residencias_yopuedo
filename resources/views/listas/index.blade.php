@@ -3,14 +3,14 @@
 @section('titulo', 'Lista de reconocimientos')
 
 @section('contenido')
-<div class="w-full max-w-3xl mx-auto" x-data="listasApp()">
+<div class="w-full" x-data="listasApp()">
 
     <div class="mb-8 bg-white p-6 rounded-lg shadow-sm border-l-4 border-[#0072CE]">
         <h1 class="text-2xl font-bold text-gray-900 uppercase tracking-wide">Lista de Reconocimientos</h1>
-        <p class="text-gray-600 mt-1">Acta de entrega por grupo: incluye a todos los beneficiarios del grupo (graduados y bajas) con espacio para firma y fecha de entrega del reconocimiento.</p>
+        <p class="text-gray-600 mt-1">Acta de entrega por grupo: incluye a todos los beneficiarios del grupo, con su estatus, y espacio para firma y fecha de entrega del reconocimiento.</p>
     </div>
 
-    <div class="bg-white rounded-xl shadow-md overflow-hidden">
+    <div class="bg-white rounded-xl shadow-md overflow-hidden max-w-3xl">
         <div class="bg-green-700 px-6 py-4">
             <h2 class="text-xl font-bold text-white">Generar listas</h2>
         </div>

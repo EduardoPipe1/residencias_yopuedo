@@ -25,7 +25,10 @@
             @csrf
             <h2 class="font-bold text-[#002F6C] mb-1">1. Cargar folios</h2>
             <p class="text-xs text-gray-500 mb-4">Sube el Excel de control de folios. Los folios que ya existían se actualizan.</p>
-            <input type="file" name="archivo" accept=".xlsx,.csv" required class="block w-full text-sm border border-gray-300 rounded-md p-2 bg-gray-50 mb-4">
+            <input type="file" name="archivo" accept=".xlsx,.csv" required
+                   class="block w-full text-sm text-gray-700 border border-gray-300 rounded-md p-2 bg-gray-50 mb-4
+                          file:mr-4 file:py-2 file:px-4 file:rounded file:border-0
+                          file:bg-[#004F9F] file:text-white file:text-xs file:font-semibold file:uppercase hover:file:bg-[#003B77] file:cursor-pointer">
             <button :disabled="enviando" class="w-full bg-[#004F9F] hover:bg-[#003B77] text-white font-bold py-2.5 rounded-lg shadow transition disabled:opacity-60">
                 <span x-show="!enviando">Cargar Excel</span><span x-show="enviando" x-cloak>Cargando…</span>
             </button>
