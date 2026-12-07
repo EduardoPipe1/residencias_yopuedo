@@ -44,7 +44,7 @@ class SolicitudController extends Controller
         $temporal = null;
         try {
             if (strtolower($archivo->getClientOriginalExtension()) === 'xlsx') {
-                [$temporal] = ExcelACsvService::convertir($ruta, null, 'Folio');
+                [$temporal] = ExcelACsvService::convertir($ruta, null, 'Folio', 'Control de Folios');
                 $ruta = $temporal;
             }
             $filas = $this->leerFilas($ruta);

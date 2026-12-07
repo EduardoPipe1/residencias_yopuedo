@@ -48,7 +48,7 @@ class ListaController extends Controller
         }
 
         $grupos = $query->whereHas('beneficiarios')
-            ->with(['beneficiarios' => fn ($q) => $q->orderBy('primer_apellido')->orderBy('segundo_apellido')->orderBy('nombre')])
+            ->with(['beneficiarios' => fn ($q) => $q->orderByRaw('length(folio)')->orderBy('folio')])
             ->get()
             ->sortBy(fn ($g) => [(int) $g->identificador_grupo, $g->identificador_grupo])
             ->values();

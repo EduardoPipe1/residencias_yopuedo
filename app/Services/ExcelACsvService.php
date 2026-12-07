@@ -15,7 +15,7 @@ class ExcelACsvService
     private const COLUMNA_CLAVE = 'P_FolioBeneficiario';
 
     // busca la hoja del padron y la convierte a csv
-    public static function convertir(string $rutaXlsx, ?callable $avance = null, string $columnaClave = self::COLUMNA_CLAVE): array
+    public static function convertir(string $rutaXlsx, ?callable $avance = null, string $columnaClave = self::COLUMNA_CLAVE, ?string $hojaPreferida = null): array
     {
         $totalEstimado = self::filasEstimadas($rutaXlsx);
         // textos del excel en memoria para que no tarde
@@ -31,7 +31,17 @@ class ExcelACsvService
         $reader->open($rutaXlsx);
 
         try {
+            // si existe la hoja que se pide por nombre, solo se lee esa
+            $normalizar = fn ($t) => mb_strtolower(trim(\Illuminate\Support\Str::ascii((string) $t)));
+            $usarSoloPreferida = false;
+            if ($hojaPreferida) {
+                foreach ($reader->getSheetIterator() as $hoja) {
+                    if ($normalizar($hoja->getName()) === $normalizar($hojaPreferida)) $usarSoloPreferida = true;
+                }
+            }
+
             foreach ($reader->getSheetIterator() as $hoja) {
+                if ($usarSoloPreferida && $normalizar($hoja->getName()) !== $normalizar($hojaPreferida)) continue;
                 $salida = null;
                 $rutaCsv = null;
                 $indicePorcentaje = null;

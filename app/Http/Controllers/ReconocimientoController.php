@@ -94,8 +94,8 @@ class ReconocimientoController extends Controller
                 . 'Se pueden imprimir hasta ' . self::MAXIMO_POR_IMPRESION . ' a la vez: elige un promotor o un grupo para dividir la impresión.');
         }
 
-        $beneficiarios = $query->orderBy('primer_apellido', 'asc')
-                               ->orderBy('segundo_apellido', 'asc')
+        // en orden de folio de menor a mayor
+        $beneficiarios = $query->orderByRaw('length(folio)')->orderBy('folio')
                                ->get();
 
         if ($beneficiarios->isEmpty()) {
