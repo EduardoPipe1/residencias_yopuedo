@@ -17,6 +17,8 @@ use App\Services\ExcelACsvService;
 
 class ImportacionController extends Controller
 {
+    use Concerns\ConBarraDeProgreso;
+
     private string $disco = 'local';
     private string $carpeta = 'importaciones';
 
@@ -60,28 +62,7 @@ class ImportacionController extends Controller
         }
 
         // con barra de avance: se va mandando el porcentaje mientras se procesa
-        return response()->stream(function () use ($request) {
-            while (ob_get_level() > 0) ob_end_flush();
-            $ultimo = -1;
-            $enviar = function (array $datos) {
-                echo json_encode($datos, JSON_UNESCAPED_UNICODE) . "\n";
-                flush();
-            };
-            $avance = function (string $fase, float $porcentaje) use (&$ultimo, $enviar) {
-                $porcentaje = (int) max(0, min(99, $porcentaje));
-                if ($porcentaje === $ultimo) return;
-                $ultimo = $porcentaje;
-                $enviar(['fase' => $fase, 'porcentaje' => $porcentaje]);
-            };
-            try {
-                $respuesta = $this->procesar($request, $avance);
-                $request->session()->save();
-                $enviar(['fin' => true, 'redirect' => $respuesta->getTargetUrl()]);
-            } catch (\Throwable $e) {
-                report($e);
-                $enviar(['error' => 'Ocurrió un error al importar: ' . $e->getMessage()]);
-            }
-        }, 200, ['Content-Type' => 'application/x-ndjson', 'Cache-Control' => 'no-cache', 'X-Accel-Buffering' => 'no']);
+        return $this->responderConAvance($request, fn ($avance) => $this->procesar($request, $avance));
     }
 
     private function procesar(Request $request, callable $avance)

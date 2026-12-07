@@ -14,6 +14,8 @@ use Illuminate\Support\Str;
 // solicitudes: folios que asigna la encargada en su excel, sin relacion con la matriz
 class SolicitudController extends Controller
 {
+    use Concerns\ConBarraDeProgreso;
+
     // maximo de solicitudes en un solo word
     public const MAXIMO_POR_IMPRESION = 200;
 
@@ -34,17 +36,33 @@ class SolicitudController extends Controller
     public function importar(Request $request)
     {
         set_time_limit(0);
-        $request->validate(
-            ['archivo' => ['required', 'file', 'extensions:xlsx,csv', 'max:51200']],
-            ['archivo.required' => 'Selecciona el Excel de folios.', 'archivo.extensions' => 'El archivo debe ser Excel (.xlsx) o CSV.']
-        );
+        $reglas = ['archivo' => ['required', 'file', 'extensions:xlsx,csv', 'max:51200']];
+        $mensajes = ['archivo.required' => 'Selecciona el Excel de folios.', 'archivo.extensions' => 'El archivo debe ser Excel (.xlsx) o CSV.'];
 
+        if (!$request->hasHeader('X-Progreso')) {
+            $request->validate($reglas, $mensajes);
+            return $this->procesarFolios($request, fn () => null);
+        }
+
+        $validador = \Illuminate\Support\Facades\Validator::make($request->all(), $reglas, $mensajes);
+        if ($validador->fails()) {
+            return response()->json(['error' => $validador->errors()->first()], 422);
+        }
+
+        return $this->responderConAvance($request, fn ($avance) => $this->procesarFolios($request, $avance));
+    }
+
+    private function procesarFolios(Request $request, callable $avance)
+    {
         $archivo = $request->file('archivo');
         $ruta = $archivo->getRealPath();
         $temporal = null;
         try {
             if (strtolower($archivo->getClientOriginalExtension()) === 'xlsx') {
-                [$temporal] = ExcelACsvService::convertir($ruta, null, 'Folio', 'Control de Folios');
+                $avance('Leyendo Excel', 2);
+                [$temporal] = ExcelACsvService::convertir($ruta, function ($leidas, $total) use ($avance) {
+                    if ($total > 0) $avance('Leyendo Excel', 2 + 68 * min(1, $leidas / $total));
+                }, 'Folio', 'Control de Folios');
                 $ruta = $temporal;
             }
             $filas = $this->leerFilas($ruta);
@@ -59,7 +77,9 @@ class SolicitudController extends Controller
         }
 
         $ahora = now();
-        foreach (array_chunk($filas, 1000) as $lote) {
+        $lotes = array_chunk($filas, 1000);
+        foreach ($lotes as $i => $lote) {
+            $avance('Guardando folios', 70 + 27 * $i / max(1, count($lotes)));
             DB::transaction(fn () => FolioSolicitud::upsert(
                 array_map(fn ($f) => $f + ['created_at' => $ahora, 'updated_at' => $ahora], $lote),
                 ['folio'],
@@ -67,6 +87,7 @@ class SolicitudController extends Controller
             ));
         }
 
+        $avance('Terminando', 98);
         AuditoriaService::registrar('folios_solicitud', null, 'importacion_solicitudes', null, [
             'archivo' => $archivo->getClientOriginalName(),
             'registros_procesados' => count($filas),
