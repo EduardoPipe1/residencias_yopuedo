@@ -70,7 +70,7 @@ class EstadisticaController extends Controller
         ];
     }
 
-    // consulta base con los filtros de año, region y estatus
+    // consulta base con los filtros de anio, region y estatus
     private function base(Request $request)
     {
         return DB::table('beneficiarios as b')

@@ -79,7 +79,7 @@ class SolicitudController extends Controller
             ->with('success', 'Se cargaron ' . number_format(count($filas)) . ' folios. Los que ya existían se actualizaron.');
     }
 
-    // cambia el formato de la solicitud (cada año es distinto)
+    // cambia el formato de la solicitud (cada anio es distinto)
     public function formato(Request $request)
     {
         $request->validate(
@@ -179,7 +179,7 @@ class SolicitudController extends Controller
         return array_values($filas);
     }
 
-    // fechas como 12/1/2026 o 12/01/2026 00:00 (dia/mes/año)
+    // fechas como 12/1/2026 o 12/01/2026 00:00 (dia/mes/anio)
     private static function fecha(?string $texto): ?string
     {
         if (!$texto) return null;
