@@ -18,7 +18,6 @@ class AuditoriaService
         'emision_estadisticas'              => 'Estadísticas',
         'importacion_solicitudes'           => 'Importación de folios de solicitudes',
         'emision_solicitudes'               => 'Solicitudes',
-        'formato_solicitud'                 => 'Cambio de formato de solicitud',
         'creacion'                          => 'Alta de registro',
         'actualizacion'                     => 'Actualización de registro',
         'eliminacion'                       => 'Eliminación de registro',

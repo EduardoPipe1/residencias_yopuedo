@@ -31,7 +31,6 @@ Route::prefix('idse')->controller(IdseController::class)->name('idse.')->group(f
 Route::prefix('solicitudes')->controller(SolicitudController::class)->name('solicitudes.')->group(function () {
     Route::get('/', 'index')->name('index');
     Route::post('/importar', 'importar')->name('importar');
-    Route::post('/formato', 'formato')->name('formato');
     Route::get('/imprimir', 'imprimir')->name('imprimir');
 });
 

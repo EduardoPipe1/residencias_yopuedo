@@ -19,7 +19,7 @@
         <div class="bg-red-50 border-l-4 border-red-500 text-red-700 p-4 rounded mb-6 text-sm shadow-sm">{{ $errors->first() }}</div>
     @endif
 
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
         <form action="{{ route('solicitudes.importar') }}" method="POST" enctype="multipart/form-data" class="bg-white rounded-xl shadow-md p-6"
               x-data="{ enviando: false }" @submit="enviando = true">
             @csrf
@@ -32,9 +32,9 @@
             <p class="text-xs text-gray-500 mt-3">Folios cargados: <span class="font-semibold">{{ number_format($total) }}</span></p>
         </form>
 
-        <form action="{{ route('solicitudes.imprimir') }}" method="GET" class="bg-white rounded-xl shadow-md p-6">
+        <form action="{{ route('solicitudes.imprimir') }}" method="GET" target="_blank" class="bg-white rounded-xl shadow-md p-6">
             <h2 class="font-bold text-[#002F6C] mb-1">2. Imprimir solicitudes</h2>
-            <p class="text-xs text-gray-500 mb-4">Un folio, o un rango de folios. Se genera un Word con una solicitud por hoja.</p>
+            <p class="text-xs text-gray-500 mb-4">Un folio, o un rango de folios. Se genera un PDF con una solicitud por hoja.</p>
             <div class="grid grid-cols-2 gap-3 mb-3">
                 <div>
                     <label class="block text-xs font-semibold text-gray-700 mb-1">Desde el folio</label>
@@ -55,16 +55,6 @@
             <button class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 rounded-lg shadow transition">Generar solicitudes</button>
         </form>
 
-        <form action="{{ route('solicitudes.formato') }}" method="POST" enctype="multipart/form-data" class="bg-white rounded-xl shadow-md p-6">
-            @csrf
-            <h2 class="font-bold text-[#002F6C] mb-1">3. Formato de la solicitud</h2>
-            <p class="text-xs text-gray-500 mb-4">
-                Formato en uso: <span class="font-semibold">{{ $formatoPropio ? 'el último que se subió' : 'solicitud 2026' }}</span>.
-                Cuando cambie el formato (cada año), sube el nuevo Word con el campo de combinación del folio.
-            </p>
-            <input type="file" name="formato" accept=".docx" required class="block w-full text-sm border border-gray-300 rounded-md p-2 bg-gray-50 mb-4">
-            <button class="w-full border border-[#004F9F] text-[#004F9F] hover:bg-blue-50 font-bold py-2.5 rounded-lg transition">Cambiar formato</button>
-        </form>
     </div>
 
     <form method="GET" class="bg-white rounded-xl shadow-md p-4 mb-4 grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
@@ -108,7 +98,7 @@
                         <td class="px-4 py-2.5">{{ $f->fecha_asignacion?->format('d/m/Y') }}</td>
                         <td class="px-4 py-2.5">{{ $f->beneficiario }}</td>
                         <td class="px-4 py-2.5 text-right">
-                            <a href="{{ route('solicitudes.imprimir', ['desde' => $f->folio]) }}" class="px-3 py-1.5 rounded bg-green-600 hover:bg-green-700 text-white text-xs font-semibold">Imprimir</a>
+                            <a href="{{ route('solicitudes.imprimir', ['desde' => $f->folio]) }}" target="_blank" class="px-3 py-1.5 rounded bg-green-600 hover:bg-green-700 text-white text-xs font-semibold">Imprimir</a>
                         </td>
                     </tr>
                 @empty

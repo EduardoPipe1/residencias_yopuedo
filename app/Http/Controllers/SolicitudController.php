@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\FolioSolicitud;
 use App\Services\AuditoriaService;
 use App\Services\ExcelACsvService;
-use App\Services\SolicitudWordService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
 class SolicitudController extends Controller
 {
     // maximo de solicitudes en un solo word
-    public const MAXIMO_POR_IMPRESION = 500;
+    public const MAXIMO_POR_IMPRESION = 200;
 
     public function index(Request $request)
     {
@@ -27,10 +27,7 @@ class SolicitudController extends Controller
         $folios = $query->paginate(25)->withQueryString();
         $promotores = FolioSolicitud::whereNotNull('promotor')->distinct()->orderBy('promotor')->pluck('promotor');
         $total = FolioSolicitud::count();
-        $formato = SolicitudWordService::rutaFormato();
-        $formatoPropio = str_starts_with($formato, storage_path());
-
-        return view('solicitudes.index', compact('folios', 'promotores', 'total', 'formatoPropio'));
+        return view('solicitudes.index', compact('folios', 'promotores', 'total'));
     }
 
     // sube el excel de la encargada y actualiza los folios por numero de folio
@@ -79,28 +76,7 @@ class SolicitudController extends Controller
             ->with('success', 'Se cargaron ' . number_format(count($filas)) . ' folios. Los que ya existían se actualizaron.');
     }
 
-    // cambia el formato de la solicitud (cada anio es distinto)
-    public function formato(Request $request)
-    {
-        $request->validate(
-            ['formato' => ['required', 'file', 'extensions:docx', 'max:20480']],
-            ['formato.required' => 'Selecciona el formato en Word (.docx).', 'formato.extensions' => 'El formato debe ser un documento de Word (.docx).']
-        );
-
-        try {
-            SolicitudWordService::validarFormato($request->file('formato')->getRealPath());
-        } catch (\Throwable $e) {
-            return redirect()->route('solicitudes.index')->withErrors(['formato' => $e->getMessage()]);
-        }
-
-        $request->file('formato')->storeAs('formatos', 'solicitud.docx', 'local');
-        AuditoriaService::registrar('formatos', null, 'formato_solicitud', null, ['archivo' => $request->file('formato')->getClientOriginalName()],
-            'Nuevo formato de solicitud: ' . $request->file('formato')->getClientOriginalName());
-
-        return redirect()->route('solicitudes.index')->with('success', 'Se guardó el nuevo formato de solicitud.');
-    }
-
-    // imprime un folio o un rango de folios en word
+    // imprime un folio o un rango de folios en pdf, una solicitud por hoja
     public function imprimir(Request $request)
     {
         $desde = self::limpiarFolio($request->input('desde'));
@@ -126,7 +102,6 @@ class SolicitudController extends Controller
                 . self::MAXIMO_POR_IMPRESION . ' a la vez: divide el rango.');
         }
 
-        $archivo = SolicitudWordService::generar($query->pluck('folio')->all());
 
         $rango = $query->count() === 1 ? 'IDSE' . $query->first()->folio : 'IDSE' . $query->first()->folio . ' a IDSE' . $query->last()->folio;
         AuditoriaService::registrar('folios_solicitud', null, 'emision_solicitudes', null, [
@@ -135,7 +110,9 @@ class SolicitudController extends Controller
             'folios'  => $query->map(fn ($f) => ['folio' => 'IDSE' . $f->folio, 'promotor' => $f->promotor])->all(),
         ], "Solicitudes {$rango} ({$query->count()})");
 
-        return response()->download($archivo, 'Solicitudes_' . Str::slug($rango, '_') . '.docx')->deleteFileAfterSend();
+        return Pdf::loadView('pdf.solicitud', ['folios' => $query->pluck('folio')->all()])
+                  ->setPaper('letter', 'portrait')
+                  ->stream('Solicitudes_' . Str::slug($rango, '_') . '.pdf');
     }
 
     public static function limpiarFolio(?string $folio): string
