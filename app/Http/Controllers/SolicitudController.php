@@ -158,7 +158,13 @@ class SolicitudController extends Controller
         $col = array_flip(array_map($clave, fgetcsv($h, 0, $separador) ?: []));
         if (!isset($col['folio']) || !isset($col['promotor'])) return null;
 
-        $v = fn ($fila, $k) => isset($col[$k]) && isset($fila[$col[$k]]) && trim($fila[$col[$k]]) !== '' ? trim($fila[$col[$k]]) : null;
+        // cada dato se recorta al tamano de su columna; una formula sin resultado se deja vacia
+        $v = function ($fila, $k, $largo = 200) use ($col) {
+            if (!isset($col[$k]) || !isset($fila[$col[$k]])) return null;
+            $texto = trim($fila[$col[$k]]);
+            if ($texto === '' || str_starts_with($texto, '=')) return null;
+            return mb_substr($texto, 0, $largo);
+        };
         $filas = [];
         while (($fila = fgetcsv($h, 0, $separador)) !== false) {
             $folio = self::limpiarFolio($v($fila, 'folio'));
@@ -166,11 +172,11 @@ class SolicitudController extends Controller
             $filas[$folio] = [
                 'folio'            => $folio,
                 'promotor'         => ($p = $v($fila, 'promotor')) ? mb_strtoupper($p, 'UTF-8') : null,
-                'programa'         => $v($fila, 'programa'),
-                'estatus'          => $v($fila, 'estatus'),
+                'programa'         => $v($fila, 'programa', 50),
+                'estatus'          => $v($fila, 'estatus', 50),
                 'fecha_asignacion' => self::fecha($v($fila, 'fecha de asignacion')),
                 'beneficiario'     => $v($fila, 'beneficiario'),
-                'observaciones'    => $v($fila, 'observaciones'),
+                'observaciones'    => $v($fila, 'observaciones', 2000),
             ];
         }
         fclose($h);

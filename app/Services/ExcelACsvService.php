@@ -47,7 +47,8 @@ class ExcelACsvService
                 $indicePorcentaje = null;
 
                 foreach ($hoja->getRowIterator() as $numero => $fila) {
-                    $valores = array_map(fn ($c) => $c->getValue(), $fila->getCells());
+                    // de las formulas se toma el resultado que muestra excel, no la formula
+                    $valores = array_map(fn ($c) => $c instanceof \OpenSpout\Common\Entity\Cell\FormulaCell ? $c->getComputedValue() : $c->getValue(), $fila->getCells());
 
                     if ($salida === null) {
                         if (!in_array(mb_strtolower($columnaClave), array_map(fn ($v) => mb_strtolower(trim((string) $v)), $valores), true)) {
