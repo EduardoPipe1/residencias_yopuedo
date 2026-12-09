@@ -75,12 +75,16 @@ class CatalogoService
             ->get()
             ->groupBy('promotor_id');
 
+        $actuales = Promotor::pluck('region_id', 'id');
         $corregidos = 0;
         foreach ($conteos as $promotorId => $filas) {
-            $regionDominante = $filas->first()->region_id;
-            $corregidos += Promotor::where('id', $promotorId)
-                ->where('region_id', '!=', $regionDominante)
-                ->update(['region_id' => $regionDominante]);
+            // si hay empate se queda en su region actual, o en la de numero menor; asi no cambia cada vez
+            $maximo = $filas->max('total');
+            $empatadas = $filas->where('total', $maximo)->pluck('region_id')->map(fn ($r) => (int) $r)->sort()->values();
+            $actual = (int) ($actuales[$promotorId] ?? 0);
+            if ($empatadas->contains($actual)) continue;
+
+            $corregidos += Promotor::where('id', $promotorId)->update(['region_id' => $empatadas->first()]);
         }
         return $corregidos;
     }
