@@ -256,7 +256,12 @@ class ImportacionController extends Controller
 
                     $anioPadron = isset($col['AnioDePadron']) && isset($fila[$col['AnioDePadron']]) && is_numeric(trim($fila[$col['AnioDePadron']])) 
                         ? (int)trim($fila[$col['AnioDePadron']]) 
-                        : 2026;
+                        : null;
+                    // si no viene el anio se toma del folio (2027xxxxx) o del anio actual
+                    if (!$anioPadron) {
+                        $delFolio = (int) substr($folioLimpio, 0, 4);
+                        $anioPadron = $delFolio >= 2000 && $delFolio <= now()->year + 1 ? $delFolio : now()->year;
+                    }
 
                     $respAprendizaje = isset($col['respuestaAprendizajesCambio']) && isset($fila[$col['respuestaAprendizajesCambio']]) 
                         ? trim($fila[$col['respuestaAprendizajesCambio']]) 
