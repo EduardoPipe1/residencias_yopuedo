@@ -16,7 +16,7 @@
     </div>
 
     <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-5 mb-6">
-        <form method="GET" action="{{ url('/idse') }}" class="grid grid-cols-1 md:grid-cols-5 gap-4">
+        <form method="GET" action="{{ url('/idse') }}" class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
             
             <div>
                 <label for="buscar" class="block text-xs font-bold text-gray-700 uppercase mb-1">Folio o CURP</label>
@@ -29,6 +29,13 @@
                 <label for="nombre" class="block text-xs font-bold text-gray-700 uppercase mb-1">Nombre o Apellidos</label>
                 <input type="text" name="nombre" id="nombre" value="{{ request('nombre') }}" 
                        placeholder="Nombre del participante" 
+                       class="w-full text-sm border border-gray-300 rounded px-3 py-2 focus:outline-none focus:border-[#004F9F] focus:ring-1 focus:ring-[#004F9F]">
+            </div>
+
+            <div>
+                <label for="grupo" class="block text-xs font-bold text-gray-700 uppercase mb-1">Grupo</label>
+                <input type="text" name="grupo" id="grupo" value="{{ request('grupo') }}"
+                       placeholder="Ej. 7171"
                        class="w-full text-sm border border-gray-300 rounded px-3 py-2 focus:outline-none focus:border-[#004F9F] focus:ring-1 focus:ring-[#004F9F]">
             </div>
 

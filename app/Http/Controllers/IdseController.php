@@ -32,6 +32,11 @@ class IdseController extends Controller
             $query->where('anio_padron', $request->anio);
         }
 
+        // numero de grupo exacto
+        if ($request->filled('grupo')) {
+            $query->whereHas('grupo', fn ($q) => $q->where('identificador_grupo', trim($request->grupo)));
+        }
+
         if ($request->filled('estatus')) {
             $query->where('estatus', $request->estatus);
         }
