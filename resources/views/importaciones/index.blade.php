@@ -74,7 +74,7 @@
                     <tr class="hover:bg-blue-50/50 transition">
                         <td class="px-6 py-3.5 font-medium text-gray-900">{{ $a['nombre'] }}</td>
                         <td class="px-6 py-3.5">{{ number_format($a['tamano'] / 1024, 1) }} KB</td>
-                        <td class="px-6 py-3.5">{{ \Carbon\Carbon::createFromTimestamp($a['fecha'])->format('d/m/Y H:i') }}</td>
+                        <td class="px-6 py-3.5">{{ \Carbon\Carbon::createFromTimestamp($a['fecha'], config('app.timezone'))->format('d/m/Y H:i') }}</td>
                         <td class="px-6 py-3.5 text-right">
                             <a href="{{ route('importaciones.show', $a['nombre']) }}" class="text-[#004F9F] hover:text-[#002F6C] font-semibold text-xs uppercase underline">
                                 Descargar
