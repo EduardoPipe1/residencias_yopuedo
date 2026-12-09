@@ -41,7 +41,8 @@ class IdseController extends Controller
             $query->where('estatus', $request->estatus);
         }
 
-        $beneficiarios = $query->orderBy('id', 'desc')
+        // en orden de folio de menor a mayor
+        $beneficiarios = $query->orderByRaw('length(folio)')->orderBy('folio')
                        ->paginate(15)
                        ->withQueryString();
 
